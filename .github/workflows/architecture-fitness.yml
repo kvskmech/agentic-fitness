@@ -1,0 +1,47 @@
+name: Architecture Fitness
+
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  agentic-fitness:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install google-adk pyyaml
+
+      - name: Deterministic boundary scan
+        run: |
+          python - <<'PY'
+          from agentic_fitness.tools import scan_boundary_imports
+          result = scan_boundary_imports(".", "fitness_policy.yaml")
+          print(result)
+          if result["status"] == "fail":
+              raise SystemExit(1)
+          PY
+
+      - name: Agentic fitness review
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          adk run agentic_fitness <<'EOF'
+          Run an agentic architecture fitness assessment for repo_path="." and policy_path="fitness_policy.yaml".
+          Collect evidence, evaluate AFF-001 through AFF-004, return JSON, and write the report.
+          EOF
+
+      - name: Upload fitness report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentic-fitness-report
+          path: agentic-fitness-report.json

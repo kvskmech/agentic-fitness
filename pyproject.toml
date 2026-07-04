@@ -1,0 +1,17 @@
+[project]
+name = "agentic-fitness"
+version = "0.1.0"
+description = "Agentic architecture fitness-function framework — a Google ADK judge layer over deterministic architecture checks."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "google-adk>=1.0.0",
+    "pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["agentic_fitness"]

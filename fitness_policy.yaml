@@ -1,0 +1,75 @@
+repo:
+  source_root: "src"
+  base_ref: "origin/main"
+  head_ref: "HEAD"
+
+thresholds:
+  confidence_floor: 0.70
+  advisory_score_floor: 0.75
+  blocking_score_floor: 0.55
+
+services:
+  checkout:
+    owns:
+      - payment_state
+      - cart_state
+    allowed_import_prefixes:
+      - common
+      - platform
+      - checkout
+    forbidden_import_prefixes:
+      - payments.persistence
+      - inventory.persistence
+    contract_files:
+      - contracts/checkout/openapi.yaml
+    allowed_sync_dependencies:
+      - payments-api
+
+  inventory:
+    owns:
+      - stock_state
+      - reservation_state
+    allowed_import_prefixes:
+      - common
+      - platform
+      - inventory
+    forbidden_import_prefixes:
+      - checkout.persistence
+      - payments.persistence
+    contract_files:
+      - contracts/inventory/openapi.yaml
+    allowed_sync_dependencies: []
+
+agentic_checks:
+  - id: AFF-001
+    name: Boundary fidelity
+    mode: advisory
+    rubric: >
+      Determine whether the change preserves service ownership boundaries.
+      Penalize direct imports into another service's persistence layer,
+      cross-service mutation of owned state, or ambiguous ownership of domain concepts.
+
+  - id: AFF-002
+    name: Contract semantic drift
+    mode: advisory
+    rubric: >
+      Determine whether API or event-contract changes remain semantically coherent.
+      Penalize leaking UI concerns into domain contracts, removing consumer-relevant
+      fields without compatibility strategy, or introducing names inconsistent with
+      the domain glossary.
+
+  - id: AFF-003
+    name: Workflow coupling
+    mode: advisory
+    rubric: >
+      Determine whether the change introduces synchronous runtime coupling that
+      bypasses an orchestrator, violates the allowed dependency map, or makes a
+      previously asynchronous workflow harder to evolve.
+
+  - id: AFF-004
+    name: Data ownership and referential integrity
+    mode: advisory
+    rubric: >
+      Determine whether each service continues to own its data and whether new
+      references across services are resolved through contracts, events, or explicit
+      anti-corruption layers rather than shared tables or implicit database coupling.
